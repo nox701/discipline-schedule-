@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="uz" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smart Daily Schedule & Auto-Timer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-indigo-500 selection:text-white pb-12">
+
+    <!-- Top Toast / In-App Notification Banner (Fallback & Visual Feedback) -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- Full-Screen Continuous Alarm Overlay Modal -->
+    <div id="alarm-overlay" class="hidden fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center animate-fade-in">
+        <div class="w-full max-w-md bg-gradient-to-b from-rose-950/90 via-slate-900 to-slate-950 border-2 border-rose-500/80 rounded-3xl p-7 sm:p-8 shadow-[0_0_80px_rgba(244,63,94,0.45)] space-y-6">
+            <div class="mx-auto w-20 h-20 rounded-full bg-rose-500/20 border-2 border-rose-400 flex items-center justify-center animate-bounce">
+                <svg class="w-10 h-10 text-rose-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                </svg>
+            </div>
+
+            <div class="space-y-2">
+                <span id="alarm-overlay-badge" class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                    BUDILNIK / ALARM
+                </span>
+                <h2 id="alarm-overlay-title" class="text-2xl sm:text-3xl font-extrabold text-white leading-tight break-words">
+                    Vazifa vaqti bo'ldi!
+                </h2>
+                <p id="alarm-overlay-subtitle" class="text-sm sm:text-base text-slate-300 font-medium">
+                    00:00 — 00:00
+                </p>
+            </div>
+
+            <button id="btn-stop-alarm" onclick="stopContinuousAlarm()" class="w-full py-5 px-6 rounded-2xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-500 hover:to-amber-400 active:scale-[0.97] text-white font-black text-lg sm:text-xl tracking-wide uppercase shadow-2xl shadow-rose-950/80 transition-all cursor-pointer">
+                BUDILNIKNI O'CHIRISH / BOSHLASH
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="max-w-lg mx-auto px-4 pt-5 sm:pt-8 space-y-6">
+
+        <!-- Header: App Title, Real-Time Clock & Language Switcher -->
+        <header class="flex items-center justify-between gap-2">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span id="live-clock" class="font-mono text-sm sm:text-base font-bold text-slate-300 tracking-wider">00:00:00</span>
+                </div>
+                <h1 id="app-title" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white mt-0.5">
+                    Aqlli Kun Tartibi
+                </h1>
+            </div>
+
+            <!-- Language Switcher (UZ / RU) -->
+            <div class="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1 shadow-inner">
+                <button id="lang-uz" onclick="setLanguage('uz')" class="px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-all bg-indigo-600 text-white shadow">
+                    O'Z
+                </button>
+                <button id="lang-ru" onclick="setLanguage('ru')" class="px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-all text-slate-400 hover:text-white">
+                    РУ
+                </button>
+            </div>
+        </header>
+
+        <!-- Notification Controls Bar -->
+        <section class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3.5 shadow-lg backdrop-blur-sm space-y-3">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+                <button id="btn-enable-notif" onclick="requestNotificationPermission()" class="flex-1 flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-semibold py-2.5 px-4 rounded-xl transition-all text-sm shadow-md shadow-indigo-950/50">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                    </svg>
+                    <span id="txt-enable-notif">Bildirishnomalarni yoqish</span>
+                </button>
+
+                <button id="btn-test-notif" onclick="triggerTestAlert()" class="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 border border-slate-700 font-semibold py-2.5 px-4 rounded-xl transition-all text-sm">
+                    <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                    <span id="txt-test-notif">Test bildirishnoma</span>
+                </button>
+            </div>
+            <p id="notif-status-hint" class="text-[11px] text-slate-400 text-center sm:text-left"></p>
+
+            <!-- Screen Wake Lock (Focus Mode) Toggle -->
+            <div class="pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span id="wakelock-indicator" class="w-2 h-2 rounded-full bg-slate-600 shrink-0"></span>
+                        <span id="txt-wakelock-title" class="text-xs sm:text-sm font-bold text-slate-200 truncate">Ekranni uyg'oq saqlash (Fokus rejimi)</span>
+                    </div>
+                    <p id="txt-wakelock-sub" class="text-[11px] text-slate-400 truncate mt-0.5">Dars paytida telefon ekrani o'chib qolmaydi</p>
+                </div>
+                <button type="button" id="btn-wakelock-toggle" onclick="toggleWakeLock()" role="switch" aria-checked="false" class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-slate-700 transition-colors duration-200 ease-in-out focus:outline-none">
+                    <span id="wakelock-knob" class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0"></span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Custom Loud Alarm & Ringtone Selector Card -->
+        <section class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-4 shadow-lg space-y-3">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 id="txt-alarm-settings-title" class="text-xs sm:text-sm font-bold text-white">Baland Budilnik Ohangi</h3>
+                        <p id="txt-current-ringtone" class="text-[11px] text-emerald-400 font-medium truncate">Standart baland signal (Oflayn)</p>
+                    </div>
+                </div>
+                <button id="btn-reset-ringtone" onclick="clearCustomRingtone()" class="hidden text-[11px] font-semibold text-rose-400 hover:text-rose-300 underline shrink-0">
+                    O'chirish
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <!-- Hidden File Input + Styled Upload Button -->
+                <input type="file" id="input-ringtone-file" accept=".mp3,.wav,audio/mpeg,audio/wav,audio/*" class="hidden" onchange="handleRingtoneUpload(event)">
+                <button type="button" onclick="document.getElementById('input-ringtone-file').click()" class="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-100 border border-slate-700 font-semibold py-2.5 px-3 rounded-xl transition-all text-xs sm:text-sm">
+                    <svg class="w-4 h-4 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                    </svg>
+                    <span id="txt-upload-ringtone" class="truncate">Musiqa yuklash (.mp3 / .wav)</span>
+                </button>
+
+                <!-- Test Loud Alarm Button -->
+                <button type="button" onclick="triggerTestLoudAlarm()" class="flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-500 active:scale-[0.98] text-white font-bold py-2.5 px-3 rounded-xl transition-all text-xs sm:text-sm shadow-md shadow-amber-950/50">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    </svg>
+                    <span id="txt-test-loud-alarm">Baland budilnikni sinash</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- "Live Now" Big Focus Card -->
+        <section id="focus-card" class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/60 border border-slate-800 p-6 sm:p-7 shadow-2xl transition-all duration-500">
+            <!-- Decorative Glow -->
+            <div id="focus-glow" class="hidden absolute -top-24 -right-24 w-56 h-56 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="flex items-center justify-between mb-3">
+                <span id="focus-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-slate-800 text-slate-400 border border-slate-700">
+                    <span id="focus-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                    <span id="txt-live-now">Hozirgi vazifa</span>
+                </span>
+                <span id="focus-time-range" class="font-mono text-xs sm:text-sm font-semibold text-slate-400">--:-- - --:--</span>
+            </div>
+
+            <!-- Active Task Title in Huge Letters -->
+            <h2 id="focus-task-title" class="text-2xl sm:text-4xl font-extrabold text-white leading-tight break-words my-2">
+                Hozircha faol vazifa yo'q
+            </h2>
+
+            <!-- Countdown Timer (MM:SS) -->
+            <div id="focus-timer-wrapper" class="mt-5 pt-4 border-t border-slate-800/80 flex items-end justify-between">
+                <div>
+                    <p id="txt-time-left" class="text-xs uppercase tracking-wider font-semibold text-slate-400 mb-1">Qolgan vaqt</p>
+                    <div id="focus-countdown" class="font-mono text-4xl sm:text-5xl font-bold text-indigo-400 tracking-tight">
+                        00:00
+                    </div>
+                </div>
+                <div id="focus-next-preview" class="text-right max-w-[45%]">
+                    <p id="txt-next-up" class="text-[11px] uppercase tracking-wider font-semibold text-slate-500">Keyingi vazifa</p>
+                    <p id="next-task-label" class="text-xs sm:text-sm font-medium text-slate-300 truncate mt-0.5">—</p>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-4">
+                <div id="focus-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </section>
+
+        <!-- Add Task Form -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
+            <div class="flex items-center justify-between mb-3.5">
+                <h3 id="txt-add-task-heading" class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span>Yangi vazifa qo'shish</span>
+                </h3>
+                <!-- Quick Demo Button for Instant Live Testing -->
+                <button type="button" onclick="addInstantTestTask()" id="txt-quick-demo" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-800/60 px-2.5 py-1 rounded-lg transition-colors">
+                    + 1 daqiqalik test
+                </button>
+            </div>
+
+            <form id="task-form" onsubmit="handleAddTask(event)" class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="input-start" id="lbl-start-time" class="block text-xs font-semibold text-slate-400 mb-1">Boshlanish vaqti</label>
+                        <input type="time" id="input-start" required class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 rounded-xl px-3 py-2.5 text-sm font-mono text-white outline-none transition-all">
+                    </div>
+                    <div>
+                        <label for="input-end" id="lbl-end-time" class="block text-xs font-semibold text-slate-400 mb-1">Tugash vaqti</label>
+                        <input type="time" id="input-end" required class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 rounded-xl px-3 py-2.5 text-sm font-mono text-white outline-none transition-all">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="input-title" id="lbl-task-name" class="block text-xs font-semibold text-slate-400 mb-1">Vazifa nomi</label>
+                    <input type="text" id="input-title" required maxlength="60" placeholder="Masalan: Kitob o'qish" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-all">
+                </div>
+
+                <button type="submit" id="btn-submit-task" class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold py-3 px-4 rounded-xl transition-all text-sm shadow-lg shadow-indigo-950/60">
+                    Jadvalga saqlash
+                </button>
+            </form>
+        </section>
+
+        <!-- Custom Daily Timetable List -->
+        <section class="space-y-3">
+            <div class="flex items-center justify-between px-1">
+                <h3 id="txt-schedule-heading" class="text-base sm:text-lg font-bold text-white">Kunlik jadval</h3>
+                <button type="button" onclick="resetSampleTasks()" id="txt-reset-samples" class="text-xs text-slate-400 hover:text-slate-200 underline underline-offset-2 transition-colors">
+                    Namunalarni tiklash
+                </button>
+            </div>
+
+            <div id="task-list" class="space-y-2.5">
+                <!-- Tasks rendered dynamically via JavaScript -->
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. LOCALIZATION (UZBEK & RUSSIAN)
+         * ============================================================================
+         */
+        const TRANSLATIONS = {
+            uz: {
+                appTitle: "Aqlli Kun Tartibi",
+                enableNotif: "Bildirishnomalarni yoqish",
+                notifEnabled: "Bildirishnomalar yoqilgan ✓",
+                notifBlocked: "Bildirishnomalar bloklangan (brauzer sozlamasidan ruxsat bering)",
+                notifHintDefault: "Ovozli signal va ekran xabarnomalari uchun ruxsat bering.",
+                notifHintGranted: "Tayyor! Vazifa boshlanganda va tugaganda xabar keladi.",
+                notifHintDenied: "Brauzer ruxsat bermadi, lekin ilova ichidagi ovoz va xabar ishlaydi.",
+                testNotif: "Test bildirishnoma",
+                liveNow: "Hozirgi vazifa",
+                idleBadge: "Kutish rejimi",
+                noActiveTask: "Hozircha faol vazifa yo'q",
+                timeLeft: "Qolgan vaqt",
+                nextUp: "Keyingi vazifa",
+                none: "Yo'q",
+                addTaskHeading: "Yangi vazifa qo'shish",
+                quickDemo: "+ 1 daqiqalik test",
+                startTime: "Boshlanish vaqti",
+                endTime: "Tugash vaqti",
+                taskName: "Vazifa nomi",
+                taskPlaceholder: "Masalan: Kitob o'qish yoki Dasturlash",
+                saveBtn: "Jadvalga saqlash",
+                scheduleHeading: "Kunlik jadval",
+                resetSamples: "Namunalarni tiklash",
+                emptySchedule: "Jadval bo'sh. Yuqoridan yangi vazifa qo'shing!",
+                activeTag: "JARAYONDA",
+                deleteTitle: "O'chirish",
+                errInvalidTime: "Tugash vaqti boshlanish vaqtidan keyin bo'lishi kerak!",
+                toastAdded: "Vazifa jadvalga qo'shildi!",
+                toastDeleted: "Vazifa o'chirildi.",
+                toastReset: "3 ta namuna vazifa tiklandi.",
+                toastInstantTest: "Hozirgi vaqt uchun 1 daqiqalik test vazifa qo'shildi!",
+                notifTestTitle: "🔔 Test Bildirishnoma",
+                notifTestBody: "Ajoyib! Bildirishnomalar va ovozli signal to'g'ri ishlamoqda.",
+                notifStartTitle: "🚀 Vazifa boshlandi!",
+                notifEndTitle: "✅ Vazifa yakunlandi!",
+                wakeLockTitle: "Ekranni uyg'oq saqlash (Fokus rejimi)",
+                wakeLockSubOff: "Dars paytida telefon ekrani o'chib qolmaydi",
+                wakeLockSubOn: "Faol! Telefon ekrani o'chmaydi",
+                wakeLockSubFallback: "Fokus rejimi faol (Fon taymeri himoyasi)",
+                wakeLockUnsupported: "Ushbu brauzer Wake Lock funksiyasini qo'llab-quvvatlamaydi",
+                alarmSettingsTitle: "Baland Budilnik Ohangi",
+                defaultRingtoneName: "Standart baland sirena/qo'ng'iroq (100% Oflayn)",
+                uploadRingtoneBtn: "Ohang yuklash (.mp3 / .wav)",
+                testLoudAlarmBtn: "Baland budilnikni sinash",
+                resetRingtoneBtn: "Standartga qaytarish",
+                ringtoneSaved: "Maxsus budilnik musiqasi saqlandi!",
+                ringtoneTooLarge: "Fayl juda katta (maksimal 4 MB). Qisqaroq mp3/wav tanlang.",
+                ringtoneCleared: "Standart baland signal tiklandi.",
+                stopAlarmStartTask: "BUDILNIKNI O'CHIRISH / BOSHLASH",
+                stopAlarmEndTask: "BUDILNIKNI O'CHIRISH / TUGATISH",
+                testAlarmTitle: "🔊 Baland Budilnik Sinovi!",
+                testAlarmSub: "Ovozni to'xtatish uchun pastdagi tugmani bosing",
+                sampleTasks: [
+                    { start: "08:00", end: "08:30", title: "Ertalabki badantarbiya va nonushta" },
+                    { start: "09:00", end: "11:00", title: "Asosiy ish va chuqur fokus (Deep Work)" },
+                    { start: "20:00", end: "21:00", title: "Kitob o'qish va ertangi kun rejasi" }
+                ]
+            },
+            ru: {
+                appTitle: "Умное Расписание",
+                enableNotif: "Включить уведомления",
+                notifEnabled: "Уведомления включены ✓",
+                notifBlocked: "Уведомления заблокированы в настройках браузера",
+                notifHintDefault: "Разрешите уведомления для всплывающих окон и звука.",
+                notifHintGranted: "Готово! Вы получите сигнал при старте и завершении задачи.",
+                notifHintDenied: "Браузер заблокировал пуши, но звуковой сигнал и баннер работают.",
+                testNotif: "Тест уведомления",
+                liveNow: "Сейчас идёт",
+                idleBadge: "Ожидание",
+                noActiveTask: "Сейчас нет активной задачи",
+                timeLeft: "Осталось времени",
+                nextUp: "Далее по плану",
+                none: "Нет",
+                addTaskHeading: "Добавить задачу",
+                quickDemo: "+ Тест на 1 мин",
+                startTime: "Время начала",
+                endTime: "Время окончания",
+                taskName: "Название задачи",
+                taskPlaceholder: "Например: Чтение книги или Работа",
+                saveBtn: "Сохранить в расписание",
+                scheduleHeading: "Расписание на день",
+                resetSamples: "Вернуть примеры",
+                emptySchedule: "Расписание пусто. Добавьте задачу выше!",
+                activeTag: "АКТИВНО",
+                deleteTitle: "Удалить",
+                errInvalidTime: "Время окончания должно быть позже времени начала!",
+                toastAdded: "Задача добавлена в расписание!",
+                toastDeleted: "Задача удалена.",
+                toastReset: "3 примера задач восстановлены.",
+                toastInstantTest: "Добавлена тестовая задача на 1 минуту прямо сейчас!",
+                notifTestTitle: "🔔 Тестовое уведомление",
+                notifTestBody: "Отлично! Всплывающие уведомления и звуковой сигнал работают.",
+                notifStartTitle: "🚀 Задача началась!",
+                notifEndTitle: "✅ Задача завершена!",
+                wakeLockTitle: "Не выключать экран (Режим фокуса)",
+                wakeLockSubOff: "Экран телефона не погаснет во время учёбы",
+                wakeLockSubOn: "Активно! Экран всегда включён",
+                wakeLockSubFallback: "Режим фокуса активен (Фоновая защита таймера)",
+                wakeLockUnsupported: "Ваш браузер не поддерживает Screen Wake Lock",
+                alarmSettingsTitle: "Громкий Рингтон Будильника",
+                defaultRingtoneName: "Встроенная громкая сирена/звонок (Офлайн)",
+                uploadRingtoneBtn: "Загрузить звук (.mp3 / .wav)",
+                testLoudAlarmBtn: "Тест громкого будильника",
+                resetRingtoneBtn: "Сбросить звук",
+                ringtoneSaved: "Свой рингтон будильника сохранён!",
+                ringtoneTooLarge: "Файл слишком большой (макс. 4 МБ). Выберите файл поменьше.",
+                ringtoneCleared: "Восстановлен стандартный громкий сигнал.",
+                stopAlarmStartTask: "ОСТАНОВИТЬ БУДИЛЬНИК / НАЧАТЬ",
+                stopAlarmEndTask: "ОСТАНОВИТЬ БУДИЛЬНИК / ЗАВЕРШИТЬ",
+                testAlarmTitle: "🔊 Проверка громкого будильника!",
+                testAlarmSub: "Нажмите кнопку ниже, чтобы выключить звук",
+                sampleTasks: [
+                    { start: "08:00", end: "08:30", title: "Утренняя зарядка и завтрак" },
+                    { start: "09:00", end: "11:00", title: "Глубокая работа и главные дела" },
+                    { start: "20:00", end: "21:00", title: "Чтение книги и план на завтра" }
+                ]
+            }
+        };
+
+        /**
+         * ============================================================================
+         * 2. STATE MANAGEMENT & LOCAL STORAGE (TASKS, LANG, CUSTOM RINGTONE)
+         * ============================================================================
+         */
+        const STORAGE_KEYS = {
+            TASKS: 'smart_schedule_tasks_v1',
+            LANG: 'smart_schedule_lang_v1',
+            RINGTONE_DATA: 'smart_schedule_ringtone_data_v1',
+            RINGTONE_NAME: 'smart_schedule_ringtone_name_v1'
+        };
+
+        let currentLang = localStorage.getItem(STORAGE_KEYS.LANG) || 'uz';
+        let tasks = [];
+        let lastActiveTaskId = null;
+        let lastMinuteChecked = null;
+        let audioCtx = null;
+
+        // Continuous Alarm & Wake Lock State
+        let isAlarmRinging = false;
+        let customAudioEl = null;
+        let synthLoopInterval = null;
+        let vibrateLoopInterval = null;
+        let wakeLockSentinel = null;
+        let wakeLockEnabled = false;
+        let wakeLockFallbackMode = false;
+        let keepAliveInterval = null;
+        /**
+         * ============================================================================
+         * 3. LOUD CONTINUOUS ALARM ENGINE & CUSTOM RINGTONE STORAGE
+         * ============================================================================
+         */
+        function unlockAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) {
+                    audioCtx = new AudioContext();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        /**
+         * Handles user uploading an .mp3 or .wav file and stores it in localStorage
+         */
+        function handleRingtoneUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const t = TRANSLATIONS[currentLang];
+            // Limit to 4MB to stay safely inside browser localStorage quota (~5MB)
+            if (file.size > 4 * 1024 * 1024) {
+                showToast(t.ringtoneTooLarge, 'error');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    localStorage.setItem(STORAGE_KEYS.RINGTONE_DATA, e.target.result);
+                    localStorage.setItem(STORAGE_KEYS.RINGTONE_NAME, file.name);
+                    updateRingtoneUI();
+                    showToast(t.ringtoneSaved, 'success');
+                } catch (err) {
+                    console.error("Ringtone storage quota error:", err);
+                    showToast(t.ringtoneTooLarge, 'error');
+                }
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function clearCustomRingtone() {
+            localStorage.removeItem(STORAGE_KEYS.RINGTONE_DATA);
+            localStorage.removeItem(STORAGE_KEYS.RINGTONE_NAME);
+            updateRingtoneUI();
+            showToast(TRANSLATIONS[currentLang].ringtoneCleared, 'info');
+        }
+
+        function updateRingtoneUI() {
+            const t = TRANSLATIONS[currentLang];
+            const savedName = localStorage.getItem(STORAGE_KEYS.RINGTONE_NAME);
+            const labelEl = document.getElementById('txt-current-ringtone');
+            const resetBtn = document.getElementById('btn-reset-ringtone');
+
+            if (savedName) {
+                labelEl.textContent = `🎵 ${savedName}`;
+                resetBtn.classList.remove('hidden');
+            } else {
+                labelEl.textContent = t.defaultRingtoneName;
+                resetBtn.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Plays one loud, attention-grabbing Web Audio siren/bell burst (called repeatedly in loop)
+         */
+        function playLoudAlarmBurst() {
+            try {
+                unlockAudio();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                // High-clarity dual-oscillator bell/alarm pattern (A5 -> E6 -> A5 -> E6)
+                const pattern = [
+                    { freq: 880, time: 0.00, dur: 0.16 },
+                    { freq: 1318.5, time: 0.18, dur: 0.16 },
+                    { freq: 880, time: 0.36, dur: 0.16 },
+                    { freq: 1318.5, time: 0.54, dur: 0.28 }
+                ];
+
+                pattern.forEach(step => {
+                    const osc1 = audioCtx.createOscillator();
+                    const osc2 = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc1.type = 'triangle';
+                    osc2.type = 'sine';
+                    osc1.frequency.setValueAtTime(step.freq, now + step.time);
+                    osc2.frequency.setValueAtTime(step.freq * 1.5, now + step.time); // Harmonic overtone for loudness
+
+                    gain.gain.setValueAtTime(0.001, now + step.time);
+                    gain.gain.linearRampToValueAtTime(0.65, now + step.time + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + step.time + step.dur);
+
+                    osc1.connect(gain);
+                    osc2.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc1.start(now + step.time);
+                    osc2.start(now + step.time);
+                    osc1.stop(now + step.time + step.dur + 0.02);
+                    osc2.stop(now + step.time + step.dur + 0.02);
+                });
+            } catch (err) {
+                console.warn("Loud synth playback error:", err);
+            }
+        }
+
+        /**
+         * Starts continuous looping audio + phone vibration + full-screen STOP modal
+         */
+        function startContinuousAlarm(title, subtitle, mode = 'start') {
+            stopContinuousAlarm(); // Clear any existing alarm first
+            isAlarmRinging = true;
+
+            const t = TRANSLATIONS[currentLang];
+            const overlay = document.getElementById('alarm-overlay');
+            const badgeEl = document.getElementById('alarm-overlay-badge');
+            const titleEl = document.getElementById('alarm-overlay-title');
+            const subEl = document.getElementById('alarm-overlay-subtitle');
+            const stopBtn = document.getElementById('btn-stop-alarm');
+
+            badgeEl.textContent = mode === 'end' ? t.notifEndTitle : t.notifStartTitle;
+            titleEl.textContent = title;
+            subEl.textContent = subtitle;
+            stopBtn.textContent = mode === 'end' ? t.stopAlarmEndTask : t.stopAlarmStartTask;
+
+            overlay.classList.remove('hidden');
+
+            // 1. Start Audio Loop (Custom Uploaded File OR Loud Web Audio Melody)
+            const savedAudioData = localStorage.getItem(STORAGE_KEYS.RINGTONE_DATA);
+            if (savedAudioData) {
+                try {
+                    customAudioEl = new Audio(savedAudioData);
+                    customAudioEl.loop = true;
+                    customAudioEl.volume = 1.0;
+                    const playPromise = customAudioEl.play();
+                    if (playPromise !== undefined) {
+                        playPromise.catch(() => {
+                            // Fallback to Web Audio if HTML5 Audio autoplay is blocked
+                            playLoudAlarmBurst();
+                            synthLoopInterval = setInterval(playLoudAlarmBurst, 1100);
+                        });
+                    }
+                } catch (e) {
+                    playLoudAlarmBurst();
+                    synthLoopInterval = setInterval(playLoudAlarmBurst, 1100);
+                }
+            } else {
+                playLoudAlarmBurst();
+                synthLoopInterval = setInterval(playLoudAlarmBurst, 1100);
+            }
+
+            // 2. Start Continuous Phone Vibration Loop
+            if ('vibrate' in navigator) {
+                try {
+                    navigator.vibrate([600, 300, 600, 300]);
+                    vibrateLoopInterval = setInterval(() => {
+                        if (isAlarmRinging) {
+                            navigator.vibrate([600, 300, 600, 300]);
+                        }
+                    }, 1800);
+                } catch (e) {
+                    console.warn("Vibration unsupported:", e);
+                }
+            }
+        }
+
+        /**
+         * Stops all alarm audio, vibration, and hides the full-screen modal
+         */
+        function stopContinuousAlarm() {
+            isAlarmRinging = false;
+            unlockAudio();
+
+            if (customAudioEl) {
+                customAudioEl.pause();
+                customAudioEl.currentTime = 0;
+                customAudioEl = null;
+            }
+            if (synthLoopInterval) {
+                clearInterval(synthLoopInterval);
+                synthLoopInterval = null;
+            }
+            if (vibrateLoopInterval) {
+                clearInterval(vibrateLoopInterval);
+                vibrateLoopInterval = null;
+            }
+            if ('vibrate' in navigator) {
+                try {
+                    navigator.vibrate(0);
+                } catch (e) {}
+            }
+
+            document.getElementById('alarm-overlay').classList.add('hidden');
+        }
+
+        function triggerTestLoudAlarm() {
+            unlockAudio();
+            const t = TRANSLATIONS[currentLang];
+            startContinuousAlarm(t.testAlarmTitle, t.testAlarmSub, 'start');
+        }
+
+        /**
+         * ============================================================================
+         * 3B. SCREEN WAKE LOCK API + SILENT BACKGROUND KEEP-ALIVE FALLBACK
+         * ============================================================================
+         */
+        function startSilentKeepAlive() {
+            stopSilentKeepAlive();
+            try {
+                unlockAudio();
+                // Keep AudioContext and main thread active in restricted iframe environments
+                keepAliveInterval = setInterval(() => {
+                    if (wakeLockEnabled && audioCtx) {
+                        if (audioCtx.state === 'suspended') {
+                            audioCtx.resume().catch(() => {});
+                        }
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        gain.gain.value = 0.00001; // Inaudible pulse to keep background timer alive
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start();
+                        osc.stop(audioCtx.currentTime + 0.05);
+                    }
+                }, 15000);
+            } catch (e) {}
+        }
+
+        function stopSilentKeepAlive() {
+            if (keepAliveInterval) {
+                clearInterval(keepAliveInterval);
+                keepAliveInterval = null;
+            }
+        }
+
+        async function toggleWakeLock() {
+            unlockAudio();
+
+            if (!wakeLockEnabled) {
+                wakeLockEnabled = true;
+                wakeLockFallbackMode = false;
+
+                if ('wakeLock' in navigator) {
+                    try {
+                        wakeLockSentinel = await navigator.wakeLock.request('screen');
+                        wakeLockSentinel.addEventListener('release', () => {
+                            if (!wakeLockEnabled) {
+                                updateWakeLockUI(false);
+                            }
+                        });
+                    } catch (err) {
+                        // Graceful fallback when iframe Permissions-Policy blocks Screen Wake Lock
+                        wakeLockFallbackMode = true;
+                    }
+                } else {
+                    wakeLockFallbackMode = true;
+                }
+
+                startSilentKeepAlive();
+                updateWakeLockUI(true);
+            } else {
+                wakeLockEnabled = false;
+                wakeLockFallbackMode = false;
+                stopSilentKeepAlive();
+
+                if (wakeLockSentinel) {
+                    try {
+                        await wakeLockSentinel.release();
+                    } catch (e) {}
+                    wakeLockSentinel = null;
+                }
+                updateWakeLockUI(false);
+            }
+        }
+
+        function updateWakeLockUI(isActive) {
+            const t = TRANSLATIONS[currentLang];
+            const btn = document.getElementById('btn-wakelock-toggle');
+            const knob = document.getElementById('wakelock-knob');
+            const indicator = document.getElementById('wakelock-indicator');
+            const sub = document.getElementById('txt-wakelock-sub');
+
+            btn.setAttribute('aria-checked', String(isActive));
+            if (isActive) {
+                btn.classList.remove('bg-slate-700');
+                btn.classList.add('bg-emerald-500');
+                knob.classList.remove('translate-x-0');
+                knob.classList.add('translate-x-5');
+                indicator.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0";
+                sub.textContent = wakeLockFallbackMode ? t.wakeLockSubFallback : t.wakeLockSubOn;
+                sub.classList.remove('text-slate-400');
+                sub.classList.add('text-emerald-400');
+            } else {
+                btn.classList.remove('bg-emerald-500');
+                btn.classList.add('bg-slate-700');
+                knob.classList.remove('translate-x-5');
+                knob.classList.add('translate-x-0');
+                indicator.className = "w-2 h-2 rounded-full bg-slate-600 shrink-0";
+                sub.textContent = t.wakeLockSubOff;
+                sub.classList.remove('text-emerald-400');
+                sub.classList.add('text-slate-400');
+            }
+        }
+
+        // Automatically re-acquire Wake Lock when user switches back to this browser tab
+        document.addEventListener('visibilitychange', async () => {
+            if (wakeLockEnabled && document.visibilityState === 'visible' && 'wakeLock' in navigator && !wakeLockFallbackMode) {
+                try {
+                    wakeLockSentinel = await navigator.wakeLock.request('screen');
+                    updateWakeLockUI(true);
+                } catch (e) {
+                    wakeLockFallbackMode = true;
+                    updateWakeLockUI(true);
+                }
+            }
+        });
+
+        /**
+         * ============================================================================
+         * 3C. TASK PERSISTENCE HELPERS
+         * ============================================================================
+         */
+        function createSampleTaskObjects(lang) {
+            const samples = TRANSLATIONS[lang].sampleTasks;
+            return samples.map((item, idx) => ({
+                id: `sample_${Date.now()}_${idx}`,
+                start: item.start,
+                end: item.end,
+                title: item.title
+            }));
+        }
+
+        function saveTasks() {
+            tasks.sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+            localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(tasks));
+        }
+
+        function loadTasks() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.TASKS);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        tasks = parsed;
+                        tasks.sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.warn("Failed to parse saved tasks:", e);
+            }
+            tasks = createSampleTaskObjects(currentLang);
+            saveTasks();
+        }
+
+        /**
+         * ============================================================================
+         * 4. NOTIFICATIONS & IN-APP TOAST BANNER
+         * ============================================================================
+         */
+        function updateNotificationUI() {
+            const t = TRANSLATIONS[currentLang];
+            const btn = document.getElementById('btn-enable-notif');
+            const btnText = document.getElementById('txt-enable-notif');
+            const hint = document.getElementById('notif-status-hint');
+
+            if (!('Notification' in window)) {
+                btnText.textContent = t.enableNotif;
+                hint.textContent = t.notifHintDenied;
+                return;
+            }
+
+            if (Notification.permission === 'granted') {
+                btnText.textContent = t.notifEnabled;
+                btn.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
+                btn.classList.add('bg-emerald-600/20', 'text-emerald-300', 'border', 'border-emerald-600/40');
+                hint.textContent = t.notifHintGranted;
+            } else if (Notification.permission === 'denied') {
+                btnText.textContent = t.notifBlocked;
+                btn.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
+                btn.classList.add('bg-rose-950/60', 'text-rose-300', 'border', 'border-rose-800/50');
+                hint.textContent = t.notifHintDenied;
+            } else {
+                btnText.textContent = t.enableNotif;
+                btn.className = "flex-1 flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-semibold py-2.5 px-4 rounded-xl transition-all text-sm shadow-md shadow-indigo-950/50";
+                hint.textContent = t.notifHintDefault;
+            }
+        }
+
+        async function requestNotificationPermission() {
+            unlockAudio();
+            if (!('Notification' in window)) {
+                showToast(TRANSLATIONS[currentLang].notifHintDenied, 'warning');
+                return;
+            }
+            try {
+                const permission = await Notification.requestPermission();
+                updateNotificationUI();
+                if (permission === 'granted') {
+                    triggerTestAlert();
+                }
+            } catch (e) {
+                console.error("Notification permission error:", e);
+            }
+        }
+
+        function sendSystemNotification(title, body, chimeType = 'start') {
+            showToast(`${title} — ${body}`, chimeType === 'end' ? 'success' : 'info');
+
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    const notif = new Notification(title, {
+                        body: body,
+                        tag: 'smart-schedule-alert',
+                        renotify: true
+                    });
+                    notif.onclick = () => {
+                        window.focus();
+                        notif.close();
+                    };
+                } catch (e) {
+                    // Mobile Safari/WebView fallback handled gracefully by toast + audio
+                    console.warn("System notification fallback:", e);
+                }
+            }
+        }
+
+        function triggerTestAlert() {
+            unlockAudio();
+            const t = TRANSLATIONS[currentLang];
+            playLoudAlarmBurst();
+            sendSystemNotification(t.notifTestTitle, t.notifTestBody, 'start');
+        }
+
+        function showToast(message, variant = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const colors = {
+                info: 'bg-indigo-950/95 border-indigo-500/60 text-indigo-100',
+                success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-100',
+                warning: 'bg-amber-950/95 border-amber-500/60 text-amber-100',
+                error: 'bg-rose-950/95 border-rose-500/60 text-rose-100'
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-md text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 transition-all duration-300 transform translate-y-0 opacity-100 ${colors[variant] || colors.info}`;
+            toast.innerHTML = `
+                <span class="leading-snug">${escapeHtml(message)}</span>
+                <button onclick="this.parentElement.remove()" class="text-white/60 hover:text-white shrink-0 font-bold px-1">✕</button>
+            `;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 4500);
+        }
+
+        /**
+         * ============================================================================
+         * 5. REAL-TIME ENGINE & COUNTDOWN LOGIC (RUNS EVERY SECOND)
+         * ============================================================================
+         */
+        function timeToMinutes(hhmm) {
+            const [h, m] = hhmm.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        function formatTwoDigits(n) {
+            return String(n).padStart(2, '0');
+        }
+
+        function tick() {
+            const now = new Date();
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const seconds = now.getSeconds();
+
+            // 1. Update live digital clock
+            document.getElementById('live-clock').textContent =
+                `${formatTwoDigits(hours)}:${formatTwoDigits(minutes)}:${formatTwoDigits(seconds)}`;
+
+            const currentTotalSeconds = hours * 3600 + minutes * 60 + seconds;
+            const currentHHMM = `${formatTwoDigits(hours)}:${formatTwoDigits(minutes)}`;
+            const t = TRANSLATIONS[currentLang];
+
+            // 2. Check exact minute transitions for start/end notifications & continuous loud alarm
+            if (lastMinuteChecked !== currentHHMM) {
+                lastMinuteChecked = currentHHMM;
+
+                tasks.forEach(task => {
+                    if (task.start === currentHHMM) {
+                        sendSystemNotification(t.notifStartTitle, `${task.title} (${task.start} - ${task.end})`, 'start');
+                        startContinuousAlarm(task.title, `${task.start} — ${task.end}`, 'start');
+                    }
+                    if (task.end === currentHHMM) {
+                        sendSystemNotification(t.notifEndTitle, `${task.title}`, 'end');
+                        startContinuousAlarm(task.title, `${task.start} — ${task.end}`, 'end');
+                    }
+                });
+            }
+
+            // 3. Find currently active task (Start <= Now < End)
+            const activeTask = tasks.find(task => {
+                const startSec = timeToMinutes(task.start) * 60;
+                const endSec = timeToMinutes(task.end) * 60;
+                return currentTotalSeconds >= startSec && currentTotalSeconds < endSec;
+            });
+
+            // 4. Find next upcoming task today
+            const nextTask = tasks.find(task => {
+                const startSec = timeToMinutes(task.start) * 60;
+                return startSec > currentTotalSeconds;
+            });
+
+            updateFocusCard(activeTask, nextTask, currentTotalSeconds);
+
+            // Re-render list highlight only if active task changed
+            const currentActiveId = activeTask ? activeTask.id : null;
+            if (currentActiveId !== lastActiveTaskId) {
+                lastActiveTaskId = currentActiveId;
+                renderTaskList();
+            }
+        }
+
+        function updateFocusCard(activeTask, nextTask, currentTotalSeconds) {
+            const t = TRANSLATIONS[currentLang];
+            const card = document.getElementById('focus-card');
+            const glow = document.getElementById('focus-glow');
+            const badge = document.getElementById('focus-badge');
+            const dot = document.getElementById('focus-dot');
+            const badgeText = document.getElementById('txt-live-now');
+            const timeRange = document.getElementById('focus-time-range');
+            const titleEl = document.getElementById('focus-task-title');
+            const countdownEl = document.getElementById('focus-countdown');
+            const progressEl = document.getElementById('focus-progress-bar');
+            const nextLabel = document.getElementById('next-task-label');
+
+            // Update Next Task preview
+            nextLabel.textContent = nextTask ? `${nextTask.start} · ${nextTask.title}` : t.none;
+
+            if (activeTask) {
+                const startSec = timeToMinutes(activeTask.start) * 60;
+                const endSec = timeToMinutes(activeTask.end) * 60;
+                const totalDuration = Math.max(1, endSec - startSec);
+                const remainingSec = Math.max(0, endSec - currentTotalSeconds);
+                const elapsedSec = totalDuration - remainingSec;
+
+                const remMins = Math.floor(remainingSec / 60);
+                const remSecs = remainingSec % 60;
+                const pct = Math.min(100, Math.max(0, (elapsedSec / totalDuration) * 100));
+
+                // Active Styling
+                card.classList.remove('border-slate-800');
+                card.classList.add('border-indigo-500/60', 'shadow-indigo-950/40');
+                glow.classList.remove('hidden');
+
+                badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+                dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-ping";
+                badgeText.textContent = t.liveNow;
+
+                timeRange.textContent = `${activeTask.start} — ${activeTask.end}`;
+                titleEl.textContent = activeTask.title;
+                titleEl.classList.remove('text-slate-400');
+                titleEl.classList.add('text-white');
+
+                // MM:SS Countdown (supports >60 mins smoothly as total minutes:seconds)
+                countdownEl.textContent = `${formatTwoDigits(remMins)}:${formatTwoDigits(remSecs)}`;
+                countdownEl.classList.remove('text-slate-600');
+                countdownEl.classList.add('text-emerald-400');
+
+                progressEl.style.width = `${pct}%`;
+            } else {
+                // Idle Styling
+                card.classList.remove('border-indigo-500/60', 'shadow-indigo-950/40');
+                card.classList.add('border-slate-800');
+                glow.classList.add('hidden');
+
+                badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-slate-800 text-slate-400 border border-slate-700";
+                dot.className = "w-2 h-2 rounded-full bg-slate-500";
+                badgeText.textContent = t.idleBadge;
+
+                timeRange.textContent = "--:-- — --:--";
+                titleEl.textContent = t.noActiveTask;
+                titleEl.classList.remove('text-white');
+                titleEl.classList.add('text-slate-400');
+
+                countdownEl.textContent = "00:00";
+                countdownEl.classList.remove('text-emerald-400');
+                countdownEl.classList.add('text-slate-600');
+
+                progressEl.style.width = "0%";
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 6. CRUD OPERATIONS & RENDERING
+         * ============================================================================
+         */
+        function handleAddTask(event) {
+            event.preventDefault();
+            unlockAudio();
+
+            const t = TRANSLATIONS[currentLang];
+            const startVal = document.getElementById('input-start').value;
+            const endVal = document.getElementById('input-end').value;
+            const titleVal = document.getElementById('input-title').value.trim();
+
+            if (!startVal || !endVal || !titleVal) return;
+
+            if (timeToMinutes(endVal) <= timeToMinutes(startVal)) {
+                showToast(t.errInvalidTime, 'error');
+                return;
+            }
+
+            const newTask = {
+                id: 'task_' + Date.now(),
+                start: startVal,
+                end: endVal,
+                title: titleVal
+            };
+
+            tasks.push(newTask);
+            saveTasks();
+            renderTaskList();
+            tick();
+
+            document.getElementById('input-title').value = '';
+            showToast(t.toastAdded, 'success');
+        }
+
+        /**
+         * Adds a task starting right now for 1 minute so the user can test
+         * the Live Focus Card & Countdown immediately without waiting.
+         */
+        function addInstantTestTask() {
+            unlockAudio();
+            const now = new Date();
+            const startH = formatTwoDigits(now.getHours());
+            const startM = formatTwoDigits(now.getMinutes());
+
+            const endObj = new Date(now.getTime() + 60 * 1000);
+            const endH = formatTwoDigits(endObj.getHours());
+            const endM = formatTwoDigits(endObj.getMinutes());
+
+            // Prevent midnight wrap edge case in simple HH:MM comparison
+            if (endH === '00' && startH === '23') return;
+
+            const demoTitle = currentLang === 'uz'
+                ? "⚡ Jonli Fokus Testi (1 daqiqa)"
+                : "⚡ Тест живого фокуса (1 минута)";
+
+            tasks.push({
+                id: 'demo_' + Date.now(),
+                start: `${startH}:${startM}`,
+                end: `${endH}:${endM}`,
+                title: demoTitle
+            });
+
+            saveTasks();
+            renderTaskList();
+            tick();
+            startContinuousAlarm(demoTitle, `${startH}:${startM} — ${endH}:${endM}`, 'start');
+            showToast(TRANSLATIONS[currentLang].toastInstantTest, 'info');
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(task => task.id !== id);
+            saveTasks();
+            renderTaskList();
+            tick();
+            showToast(TRANSLATIONS[currentLang].toastDeleted, 'warning');
+        }
+
+        function resetSampleTasks() {
+            tasks = createSampleTaskObjects(currentLang);
+            saveTasks();
+            renderTaskList();
+            tick();
+            showToast(TRANSLATIONS[currentLang].toastReset, 'info');
+        }
+
+        function renderTaskList() {
+            const listEl = document.getElementById('task-list');
+            const t = TRANSLATIONS[currentLang];
+
+            if (tasks.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-sm">
+                        ${escapeHtml(t.emptySchedule)}
+                    </div>
+                `;
+                return;
+            }
+
+            const now = new Date();
+            const currentTotalSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+
+            listEl.innerHTML = tasks.map(task => {
+                const startSec = timeToMinutes(task.start) * 60;
+                const endSec = timeToMinutes(task.end) * 60;
+                const isActive = currentTotalSeconds >= startSec && currentTotalSeconds < endSec;
+                const isPast = currentTotalSeconds >= endSec;
+
+                const cardStyle = isActive
+                    ? 'bg-indigo-950/50 border-indigo-500/70 shadow-md shadow-indigo-950/40'
+                    : isPast
+                        ? 'bg-slate-900/40 border-slate-800/60 opacity-60'
+                        : 'bg-slate-900 border-slate-800 hover:border-slate-700';
+
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all ${cardStyle}">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="shrink-0 bg-slate-950 border ${isActive ? 'border-indigo-500/50 text-indigo-300' : 'border-slate-800 text-slate-300'} rounded-xl px-2.5 py-1.5 text-center font-mono text-xs font-bold">
+                                <div>${task.start}</div>
+                                <div class="text-[10px] text-slate-500">${task.end}</div>
+                            </div>
+                            <div class="min-w-0">
+                                ${isActive ? `<span class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-0.5">● ${escapeHtml(t.activeTag)}</span>` : ''}
+                                <p class="text-sm sm:text-base font-semibold text-white truncate ${isPast ? 'line-through text-slate-400' : ''}">
+                                    ${escapeHtml(task.title)}
+                                </p>
+                            </div>
+                        </div>
+
+                        <button onclick="deleteTask('${task.id}')" title="${escapeHtml(t.deleteTitle)}" class="shrink-0 p-2.5 text-slate-400 hover:text-rose-400 hover:bg-rose-950/50 rounded-xl transition-colors active:scale-95">
+                            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /**
+         * ============================================================================
+         * 7. LANGUAGE SWITCHER & INITIALIZATION
+         * ============================================================================
+         */
+        function setLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem(STORAGE_KEYS.LANG, lang);
+
+            const uzBtn = document.getElementById('lang-uz');
+            const ruBtn = document.getElementById('lang-ru');
+
+            if (lang === 'uz') {
+                uzBtn.className = "px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-all bg-indigo-600 text-white shadow";
+                ruBtn.className = "px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-all text-slate-400 hover:text-white";
+            } else {
+                ruBtn.className = "px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-all bg-indigo-600 text-white shadow";
+                uzBtn.className = "px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-all text-slate-400 hover:text-white";
+            }
+
+            const t = TRANSLATIONS[lang];
+            document.documentElement.lang = lang;
+            document.getElementById('app-title').textContent = t.appTitle;
+            document.getElementById('txt-test-notif').textContent = t.testNotif;
+            document.getElementById('txt-time-left').textContent = t.timeLeft;
+            document.getElementById('txt-next-up').textContent = t.nextUp;
+            document.getElementById('txt-add-task-heading').querySelector('span').textContent = t.addTaskHeading;
+            document.getElementById('txt-quick-demo').textContent = t.quickDemo;
+            document.getElementById('lbl-start-time').textContent = t.startTime;
+            document.getElementById('lbl-end-time').textContent = t.endTime;
+            document.getElementById('lbl-task-name').textContent = t.taskName;
+            document.getElementById('input-title').placeholder = t.taskPlaceholder;
+            document.getElementById('btn-submit-task').textContent = t.saveBtn;
+            document.getElementById('txt-schedule-heading').textContent = t.scheduleHeading;
+            document.getElementById('txt-reset-samples').textContent = t.resetSamples;
+            document.getElementById('txt-wakelock-title').textContent = t.wakeLockTitle;
+            document.getElementById('txt-alarm-settings-title').textContent = t.alarmSettingsTitle;
+            document.getElementById('txt-upload-ringtone').textContent = t.uploadRingtoneBtn;
+            document.getElementById('txt-test-loud-alarm').textContent = t.testLoudAlarmBtn;
+            document.getElementById('btn-reset-ringtone').textContent = t.resetRingtoneBtn;
+
+            updateWakeLockUI(wakeLockEnabled);
+            updateRingtoneUI();
+            updateNotificationUI();
+            renderTaskList();
+            tick();
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Bootstrap App on Window Load
+        window.addEventListener('DOMContentLoaded', () => {
+            // Set default time inputs to current hour for convenience
+            const now = new Date();
+            const nextHour = new Date(now.getTime() + 60 * 60 * 1000);
+            document.getElementById('input-start').value = `${formatTwoDigits(now.getHours())}:${formatTwoDigits(now.getMinutes())}`;
+            document.getElementById('input-end').value = `${formatTwoDigits(nextHour.getHours())}:${formatTwoDigits(nextHour.getMinutes())}`;
+
+            loadTasks();
+            setLanguage(currentLang);
+            setInterval(tick, 1000);
+        });
+    </script>
+</body>
+</html>
