@@ -59,6 +59,41 @@
         </div>
     </div>
 
+    <!-- Full-Screen Distraction-Free Focus Lock Overlay (Requires 3-second Hold to Exit) -->
+    <div id="focus-lock-overlay" class="hidden fixed inset-0 z-[110] bg-black text-white flex flex-col items-center justify-between p-8 select-none">
+        <div class="text-center mt-6">
+            <span id="txt-focus-lock-warning" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-950/70 border border-rose-500/40 text-rose-400 text-xs sm:text-sm font-extrabold uppercase tracking-widest">
+                <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                Chalg'imang!
+            </span>
+        </div>
+
+        <div class="text-center space-y-5 max-w-md w-full my-auto">
+            <p id="focus-lock-mode-label" class="text-xs font-mono uppercase tracking-widest text-slate-500">FOKUS REJIMI</p>
+            <h2 id="focus-lock-task-name" class="text-2xl sm:text-4xl font-extrabold text-slate-100 leading-snug break-words px-2">
+                Chuqur fokus
+            </h2>
+            <div id="focus-lock-timer" class="font-mono text-7xl sm:text-8xl font-bold text-white tracking-tighter py-4">
+                25:00
+            </div>
+        </div>
+
+        <div class="w-full max-w-xs mb-6 space-y-2 text-center">
+            <button id="btn-focus-lock-exit"
+                onmousedown="startHoldExit(event)"
+                onmouseup="cancelHoldExit()"
+                onmouseleave="cancelHoldExit()"
+                ontouchstart="startHoldExit(event)"
+                ontouchend="cancelHoldExit()"
+                ontouchcancel="cancelHoldExit()"
+                class="relative overflow-hidden w-full py-4 px-6 rounded-2xl bg-slate-900 border border-slate-800 text-slate-300 font-bold text-sm tracking-wide active:scale-[0.98] transition-transform cursor-pointer">
+                <div id="focus-lock-hold-bar" class="absolute inset-y-0 left-0 bg-rose-600/40 w-0 pointer-events-none"></div>
+                <span id="txt-focus-lock-exit" class="relative z-10">Chiqish (3 soniya bosib turing)</span>
+            </button>
+            <p id="txt-focus-lock-hint" class="text-[11px] text-slate-600">Tasodifan chiqib ketmaslik uchun tugmani qo'yib yubormang</p>
+        </div>
+    </div>
+
     <!-- Main Container -->
     <div class="max-w-lg mx-auto px-4 pt-5 sm:pt-8 space-y-6">
 
@@ -194,6 +229,72 @@
             <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-4">
                 <div id="focus-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
             </div>
+
+            <!-- Focus Lock Trigger Button inside Live Card -->
+            <div class="mt-4 pt-3 border-t border-slate-800/60 flex justify-end">
+                <button type="button" onclick="openFocusLock('schedule')" class="w-full sm:w-auto flex items-center justify-center gap-2 bg-slate-950/90 hover:bg-slate-800 border border-indigo-500/40 text-indigo-300 font-bold py-2 px-3.5 rounded-xl text-xs transition-all active:scale-[0.98]">
+                    <svg class="w-4 h-4 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                    <span class="txt-open-focus-lock">Chalg'ituvchi omillarni bloklash (Focus Lock)</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Focus (Pomodoro) Mode Section -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <div class="p-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 id="txt-pomo-heading" class="text-base sm:text-lg font-bold text-white">Fokus / Pomodoro</h3>
+                        <p id="txt-pomo-phase-badge" class="text-xs font-semibold text-emerald-400">Ish vaqti (Fokus)</p>
+                    </div>
+                </div>
+
+                <!-- Preset Selector (25/5 & 50/10) -->
+                <div class="flex items-center bg-slate-950 border border-slate-800 rounded-xl p-1">
+                    <button type="button" id="btn-pomo-25" onclick="setPomodoroPreset(25, 5)" class="px-2.5 py-1 text-xs font-mono font-bold rounded-lg bg-indigo-600 text-white transition-all">
+                        25/5
+                    </button>
+                    <button type="button" id="btn-pomo-50" onclick="setPomodoroPreset(50, 10)" class="px-2.5 py-1 text-xs font-mono font-bold rounded-lg text-slate-400 hover:text-white transition-all">
+                        50/10
+                    </button>
+                </div>
+            </div>
+
+            <!-- Current Study Goal Input -->
+            <div>
+                <input type="text" id="input-pomo-goal" maxlength="60" placeholder="Joriy dars maqsadini yozing (masalan: 20 ta test yechish)" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-all">
+            </div>
+
+            <!-- Pomodoro Timer Display & Controls -->
+            <div class="bg-slate-950/90 border border-slate-800/90 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div id="pomo-timer-display" class="font-mono text-4xl sm:text-5xl font-extrabold text-white tracking-tight">
+                    25:00
+                </div>
+
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <button type="button" id="btn-pomo-start" onclick="togglePomodoroTimer()" class="flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-bold py-2.5 px-5 rounded-xl text-sm transition-all shadow-md shadow-emerald-950/50">
+                        Boshlash
+                    </button>
+                    <button type="button" id="btn-pomo-reset" onclick="resetPomodoroTimer()" class="bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 border border-slate-700 font-semibold py-2.5 px-4 rounded-xl text-sm transition-all">
+                        Qayta
+                    </button>
+                </div>
+            </div>
+
+            <!-- Focus Lock Button for Pomodoro -->
+            <button type="button" onclick="openFocusLock('pomodoro')" class="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-slate-800 to-indigo-950/80 hover:from-slate-700 hover:to-indigo-900/80 border border-indigo-500/40 text-indigo-200 font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition-all active:scale-[0.99]">
+                <svg class="w-4 h-4 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+                <span class="txt-open-focus-lock">Chalg'ituvchi omillarni bloklash (Focus Lock)</span>
+            </button>
         </section>
 
         <!-- Add Task Form -->
@@ -245,6 +346,29 @@
 
             <div id="task-list" class="space-y-2.5">
                 <!-- Tasks rendered dynamically via JavaScript -->
+            </div>
+        </section>
+
+        <!-- Discipline Analytics & 7-Day Bar Chart -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h3 id="txt-stats-heading" class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                        <span>Intizom tahlili (7 kun)</span>
+                    </h3>
+                    <p id="txt-stats-sub" class="text-xs text-slate-400 mt-0.5">Kunlik vazifalar bajarilish ko'rsatkichi</p>
+                </div>
+                <div class="text-right bg-emerald-950/60 border border-emerald-500/30 px-3 py-1.5 rounded-xl">
+                    <span id="txt-today-discipline" class="text-xs sm:text-sm font-extrabold text-emerald-400">Bugungi intizom: 0%</span>
+                </div>
+            </div>
+
+            <!-- 7-Day Visual Bar Chart -->
+            <div id="discipline-bar-chart" class="grid grid-cols-7 gap-2 items-end h-36 pt-6 px-2 pb-1 bg-slate-950/80 border border-slate-800/80 rounded-2xl">
+                <!-- Bars rendered dynamically via JS -->
             </div>
         </section>
 
@@ -310,6 +434,29 @@
                 stopAlarmEndTask: "BUDILNIKNI O'CHIRISH / TUGATISH",
                 testAlarmTitle: "🔊 Baland Budilnik Sinovi!",
                 testAlarmSub: "Ovozni to'xtatish uchun pastdagi tugmani bosing",
+                statsHeading: "Intizom tahlili (7 kun)",
+                statsSub: "Kunlik vazifalar bajarilish ko'rsatkichi",
+                todayDisciplineLabel: "Bugungi intizom",
+                completedTag: "BAJARILDI",
+                markDoneTitle: "Bajarildi deb belgilash",
+                pomoHeading: "Fokus / Pomodoro",
+                pomoWorkPhase: "Ish vaqti (Fokus)",
+                pomoBreakPhase: "Tanaffus vaqti",
+                pomoGoalPlaceholder: "Joriy dars maqsadini yozing (masalan: 20 ta test yechish)",
+                pomoStart: "Boshlash",
+                pomoPause: "Pauza",
+                pomoReset: "Qayta",
+                pomoWorkDoneTitle: "🎉 Fokus sessiyasi yakunlandi!",
+                pomoWorkDoneSub: "Endi tanaffus qiling!",
+                pomoBreakDoneTitle: "⏰ Tanaffus tugadi!",
+                pomoBreakDoneSub: "Yangi fokus sessiyasiga tayyormisiz?",
+                openFocusLockBtn: "Chalg'ituvchi omillarni bloklash (Focus Lock)",
+                focusLockWarning: "Chalg'imang!",
+                focusLockExitBtn: "Chiqish (3 soniya bosib turing)",
+                focusLockExitHint: "Tasodifan chiqib ketmaslik uchun tugmani qo'yib yubormang",
+                focusLockDefaultGoal: "Chuqur fokus sessiyasi",
+                sysNotifStudyTime: "Dars vaqti!",
+                dayNamesShort: ["Yak", "Dush", "Sesh", "Chor", "Pay", "Jum", "Shan"],
                 sampleTasks: [
                     { start: "08:00", end: "08:30", title: "Ertalabki badantarbiya va nonushta" },
                     { start: "09:00", end: "11:00", title: "Asosiy ish va chuqur fokus (Deep Work)" },
@@ -369,6 +516,29 @@
                 stopAlarmEndTask: "ОСТАНОВИТЬ БУДИЛЬНИК / ЗАВЕРШИТЬ",
                 testAlarmTitle: "🔊 Проверка громкого будильника!",
                 testAlarmSub: "Нажмите кнопку ниже, чтобы выключить звук",
+                statsHeading: "Анализ дисциплины (7 дней)",
+                statsSub: "Процент выполнения ежедневных задач",
+                todayDisciplineLabel: "Дисциплина сегодня",
+                completedTag: "ВЫПОЛНЕНО",
+                markDoneTitle: "Отметить как выполненное",
+                pomoHeading: "Фокус / Помодоро",
+                pomoWorkPhase: "Время работы (Фокус)",
+                pomoBreakPhase: "Время перерыва",
+                pomoGoalPlaceholder: "Цель текущего занятия (например: решить 20 тестов)",
+                pomoStart: "Старт",
+                pomoPause: "Пауза",
+                pomoReset: "Сброс",
+                pomoWorkDoneTitle: "🎉 Сессия фокуса завершена!",
+                pomoWorkDoneSub: "Пора сделать перерыв!",
+                pomoBreakDoneTitle: "⏰ Перерыв окончен!",
+                pomoBreakDoneSub: "Готовы к новой сессии фокуса?",
+                openFocusLockBtn: "Блокировка отвлечений (Focus Lock)",
+                focusLockWarning: "Не отвлекайтесь!",
+                focusLockExitBtn: "Выход (удерживайте 3 секунды)",
+                focusLockExitHint: "Не отпускайте кнопку, чтобы случайно не выйти",
+                focusLockDefaultGoal: "Глубокая фокус-сессия",
+                sysNotifStudyTime: "Время учёбы!",
+                dayNamesShort: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"],
                 sampleTasks: [
                     { start: "08:00", end: "08:30", title: "Утренняя зарядка и завтрак" },
                     { start: "09:00", end: "11:00", title: "Глубокая работа и главные дела" },
@@ -386,7 +556,9 @@
             TASKS: 'smart_schedule_tasks_v1',
             LANG: 'smart_schedule_lang_v1',
             RINGTONE_DATA: 'smart_schedule_ringtone_data_v1',
-            RINGTONE_NAME: 'smart_schedule_ringtone_name_v1'
+            RINGTONE_NAME: 'smart_schedule_ringtone_name_v1',
+            DISCIPLINE_HISTORY: 'smart_schedule_discipline_7d_v1',
+            LAST_TASK_DATE: 'smart_schedule_last_date_v1'
         };
 
         let currentLang = localStorage.getItem(STORAGE_KEYS.LANG) || 'uz';
@@ -404,6 +576,23 @@
         let wakeLockEnabled = false;
         let wakeLockFallbackMode = false;
         let keepAliveInterval = null;
+
+        // Pomodoro State
+        let pomoWorkMins = 25;
+        let pomoBreakMins = 5;
+        let pomoIsBreak = false;
+        let pomoRemainingSec = 25 * 60;
+        let pomoRunning = false;
+
+        // Focus Lock State
+        let focusLockActive = false;
+        let focusLockSource = 'pomodoro'; // 'pomodoro' | 'schedule'
+        let holdExitTimeout = null;
+        let holdExitAnimFrame = null;
+        let holdStartTime = 0;
+
+        // Service Worker Registration State
+        let swRegistration = null;
         /**
          * ============================================================================
          * 3. LOUD CONTINUOUS ALARM ENGINE & CUSTOM RINGTONE STORAGE
@@ -616,163 +805,342 @@
 
         /**
          * ============================================================================
-         * 3B. SCREEN WAKE LOCK API + SILENT BACKGROUND KEEP-ALIVE FALLBACK
+         * 3C. TASK PERSISTENCE & 7-DAY DISCIPLINE ANALYTICS HELPERS
          * ============================================================================
          */
-        function startSilentKeepAlive() {
-            stopSilentKeepAlive();
-            try {
-                unlockAudio();
-                // Keep AudioContext and main thread active in restricted iframe environments
-                keepAliveInterval = setInterval(() => {
-                    if (wakeLockEnabled && audioCtx) {
-                        if (audioCtx.state === 'suspended') {
-                            audioCtx.resume().catch(() => {});
-                        }
-                        const osc = audioCtx.createOscillator();
-                        const gain = audioCtx.createGain();
-                        gain.gain.value = 0.00001; // Inaudible pulse to keep background timer alive
-                        osc.connect(gain);
-                        gain.connect(audioCtx.destination);
-                        osc.start();
-                        osc.stop(audioCtx.currentTime + 0.05);
-                    }
-                }, 15000);
-            } catch (e) {}
+        function getTodayDateKey(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return `${d.getFullYear()}-${formatTwoDigits(d.getMonth() + 1)}-${formatTwoDigits(d.getDate())}`;
         }
 
-        function stopSilentKeepAlive() {
-            if (keepAliveInterval) {
-                clearInterval(keepAliveInterval);
-                keepAliveInterval = null;
-            }
-        }
-
-        async function toggleWakeLock() {
-            unlockAudio();
-
-            if (!wakeLockEnabled) {
-                wakeLockEnabled = true;
-                wakeLockFallbackMode = false;
-
-                if ('wakeLock' in navigator) {
-                    try {
-                        wakeLockSentinel = await navigator.wakeLock.request('screen');
-                        wakeLockSentinel.addEventListener('release', () => {
-                            if (!wakeLockEnabled) {
-                                updateWakeLockUI(false);
-                            }
-                        });
-                    } catch (err) {
-                        // Graceful fallback when iframe Permissions-Policy blocks Screen Wake Lock
-                        wakeLockFallbackMode = true;
-                    }
-                } else {
-                    wakeLockFallbackMode = true;
-                }
-
-                startSilentKeepAlive();
-                updateWakeLockUI(true);
-            } else {
-                wakeLockEnabled = false;
-                wakeLockFallbackMode = false;
-                stopSilentKeepAlive();
-
-                if (wakeLockSentinel) {
-                    try {
-                        await wakeLockSentinel.release();
-                    } catch (e) {}
-                    wakeLockSentinel = null;
-                }
-                updateWakeLockUI(false);
-            }
-        }
-
-        function updateWakeLockUI(isActive) {
-            const t = TRANSLATIONS[currentLang];
-            const btn = document.getElementById('btn-wakelock-toggle');
-            const knob = document.getElementById('wakelock-knob');
-            const indicator = document.getElementById('wakelock-indicator');
-            const sub = document.getElementById('txt-wakelock-sub');
-
-            btn.setAttribute('aria-checked', String(isActive));
-            if (isActive) {
-                btn.classList.remove('bg-slate-700');
-                btn.classList.add('bg-emerald-500');
-                knob.classList.remove('translate-x-0');
-                knob.classList.add('translate-x-5');
-                indicator.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0";
-                sub.textContent = wakeLockFallbackMode ? t.wakeLockSubFallback : t.wakeLockSubOn;
-                sub.classList.remove('text-slate-400');
-                sub.classList.add('text-emerald-400');
-            } else {
-                btn.classList.remove('bg-emerald-500');
-                btn.classList.add('bg-slate-700');
-                knob.classList.remove('translate-x-5');
-                knob.classList.add('translate-x-0');
-                indicator.className = "w-2 h-2 rounded-full bg-slate-600 shrink-0";
-                sub.textContent = t.wakeLockSubOff;
-                sub.classList.remove('text-emerald-400');
-                sub.classList.add('text-slate-400');
-            }
-        }
-
-        // Automatically re-acquire Wake Lock when user switches back to this browser tab
-        document.addEventListener('visibilitychange', async () => {
-            if (wakeLockEnabled && document.visibilityState === 'visible' && 'wakeLock' in navigator && !wakeLockFallbackMode) {
-                try {
-                    wakeLockSentinel = await navigator.wakeLock.request('screen');
-                    updateWakeLockUI(true);
-                } catch (e) {
-                    wakeLockFallbackMode = true;
-                    updateWakeLockUI(true);
-                }
-            }
-        });
-
-        /**
-         * ============================================================================
-         * 3C. TASK PERSISTENCE HELPERS
-         * ============================================================================
-         */
         function createSampleTaskObjects(lang) {
             const samples = TRANSLATIONS[lang].sampleTasks;
             return samples.map((item, idx) => ({
                 id: `sample_${Date.now()}_${idx}`,
                 start: item.start,
                 end: item.end,
-                title: item.title
+                title: item.title,
+                completed: false
             }));
         }
 
         function saveTasks() {
             tasks.sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
             localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(tasks));
+            updateDisciplineStats();
         }
 
         function loadTasks() {
+            const todayKey = getTodayDateKey(0);
+            const savedDate = localStorage.getItem(STORAGE_KEYS.LAST_TASK_DATE);
+
             try {
                 const raw = localStorage.getItem(STORAGE_KEYS.TASKS);
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (Array.isArray(parsed)) {
-                        tasks = parsed;
+                        tasks = parsed.map(item => ({
+                            ...item,
+                            // Reset daily completion checkboxes automatically if a new calendar day started
+                            completed: savedDate && savedDate !== todayKey ? false : Boolean(item.completed)
+                        }));
+                        localStorage.setItem(STORAGE_KEYS.LAST_TASK_DATE, todayKey);
                         tasks.sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+                        updateDisciplineStats();
                         return;
                     }
                 }
             } catch (e) {
                 console.warn("Failed to parse saved tasks:", e);
             }
+            localStorage.setItem(STORAGE_KEYS.LAST_TASK_DATE, todayKey);
             tasks = createSampleTaskObjects(currentLang);
             saveTasks();
         }
 
+        function toggleTaskCompleted(id) {
+            unlockAudio();
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            task.completed = !task.completed;
+            saveTasks();
+            renderTaskList();
+        }
+
+        function updateDisciplineStats() {
+            const todayKey = getTodayDateKey(0);
+            const total = tasks.length;
+            const completedCount = tasks.filter(t => t.completed).length;
+            const pct = total === 0 ? 0 : Math.round((completedCount / total) * 100);
+
+            let history = {};
+            try {
+                history = JSON.parse(localStorage.getItem(STORAGE_KEYS.DISCIPLINE_HISTORY) || '{}');
+            } catch (e) {
+                history = {};
+            }
+            history[todayKey] = pct;
+
+            // Prune entries older than 14 days
+            const validKeys = new Set();
+            for (let i = -13; i <= 0; i++) {
+                validKeys.add(getTodayDateKey(i));
+            }
+            Object.keys(history).forEach(k => {
+                if (!validKeys.has(k)) delete history[k];
+            });
+
+            localStorage.setItem(STORAGE_KEYS.DISCIPLINE_HISTORY, JSON.stringify(history));
+            renderDisciplineChart(pct, history);
+        }
+
+        function renderDisciplineChart(todayPct, history) {
+            const t = TRANSLATIONS[currentLang];
+            const labelEl = document.getElementById('txt-today-discipline');
+            const chartEl = document.getElementById('discipline-bar-chart');
+            if (!labelEl || !chartEl) return;
+
+            labelEl.textContent = `${t.todayDisciplineLabel}: ${todayPct}%`;
+
+            const barsHtml = [];
+            for (let offset = -6; offset <= 0; offset++) {
+                const dateKey = getTodayDateKey(offset);
+                const d = new Date();
+                d.setDate(d.getDate() + offset);
+                const dayName = t.dayNamesShort[d.getDay()];
+                const val = offset === 0 ? todayPct : (typeof history[dateKey] === 'number' ? history[dateKey] : 0);
+                const isToday = offset === 0;
+                const barHeight = Math.max(6, val); // minimum 6% visual height so bar base is visible
+
+                const barColor = val >= 80
+                    ? 'bg-gradient-to-t from-emerald-600 to-emerald-400'
+                    : val >= 40
+                        ? 'bg-gradient-to-t from-indigo-600 to-indigo-400'
+                        : val > 0
+                            ? 'bg-gradient-to-t from-amber-600 to-amber-400'
+                            : 'bg-slate-800';
+
+                barsHtml.push(`
+                    <div class="flex flex-col items-center justify-end h-full gap-1.5">
+                        <span class="font-mono text-[10px] font-bold ${isToday ? 'text-emerald-400' : 'text-slate-400'}">${val}%</span>
+                        <div class="w-full max-w-[28px] flex-1 flex items-end bg-slate-900/90 rounded-lg p-0.5 border ${isToday ? 'border-emerald-500/40' : 'border-slate-800/80'}">
+                            <div class="w-full rounded-md transition-all duration-500 ${barColor}" style="height: ${barHeight}%"></div>
+                        </div>
+                        <span class="text-[10px] font-bold ${isToday ? 'text-white' : 'text-slate-500'}">${dayName}</span>
+                    </div>
+                `);
+            }
+            chartEl.innerHTML = barsHtml.join('');
+        }
+
         /**
          * ============================================================================
-         * 4. NOTIFICATIONS & IN-APP TOAST BANNER
+         * 3D. FOCUS (POMODORO) TIMER & FULLSCREEN FOCUS LOCK (3-SEC HOLD EXIT)
          * ============================================================================
          */
+        function setPomodoroPreset(workMins, breakMins) {
+            unlockAudio();
+            pomoWorkMins = workMins;
+            pomoBreakMins = breakMins;
+            pomoIsBreak = false;
+            pomoRunning = false;
+            pomoRemainingSec = pomoWorkMins * 60;
+
+            const btn25 = document.getElementById('btn-pomo-25');
+            const btn50 = document.getElementById('btn-pomo-50');
+            if (workMins === 25) {
+                btn25.className = "px-2.5 py-1 text-xs font-mono font-bold rounded-lg bg-indigo-600 text-white transition-all";
+                btn50.className = "px-2.5 py-1 text-xs font-mono font-bold rounded-lg text-slate-400 hover:text-white transition-all";
+            } else {
+                btn50.className = "px-2.5 py-1 text-xs font-mono font-bold rounded-lg bg-indigo-600 text-white transition-all";
+                btn25.className = "px-2.5 py-1 text-xs font-mono font-bold rounded-lg text-slate-400 hover:text-white transition-all";
+            }
+            updatePomodoroUI();
+        }
+
+        function togglePomodoroTimer() {
+            unlockAudio();
+            pomoRunning = !pomoRunning;
+            updatePomodoroUI();
+        }
+
+        function resetPomodoroTimer() {
+            pomoRunning = false;
+            pomoIsBreak = false;
+            pomoRemainingSec = pomoWorkMins * 60;
+            updatePomodoroUI();
+        }
+
+        function tickPomodoro() {
+            if (!pomoRunning) return;
+
+            if (pomoRemainingSec > 0) {
+                pomoRemainingSec--;
+                updatePomodoroUI();
+                return;
+            }
+
+            // Pomodoro phase completed -> ring loud alarm & switch phase
+            const t = TRANSLATIONS[currentLang];
+            const goalText = document.getElementById('input-pomo-goal').value.trim() || `${pomoWorkMins}/${pomoBreakMins} Pomodoro`;
+
+            if (!pomoIsBreak) {
+                pomoIsBreak = true;
+                pomoRemainingSec = pomoBreakMins * 60;
+                sendSystemNotification(t.pomoWorkDoneTitle, `${goalText} — ${t.pomoWorkDoneSub}`, 'end');
+                startContinuousAlarm(t.pomoWorkDoneTitle, t.pomoWorkDoneSub, 'end');
+            } else {
+                pomoIsBreak = false;
+                pomoRemainingSec = pomoWorkMins * 60;
+                pomoRunning = false;
+                sendSystemNotification(t.pomoBreakDoneTitle, t.pomoBreakDoneSub, 'start');
+                startContinuousAlarm(t.pomoBreakDoneTitle, t.pomoBreakDoneSub, 'start');
+            }
+            updatePomodoroUI();
+        }
+
+        function updatePomodoroUI() {
+            const t = TRANSLATIONS[currentLang];
+            const mins = Math.floor(pomoRemainingSec / 60);
+            const secs = pomoRemainingSec % 60;
+            const formatted = `${formatTwoDigits(mins)}:${formatTwoDigits(secs)}`;
+
+            const displayEl = document.getElementById('pomo-timer-display');
+            const phaseEl = document.getElementById('txt-pomo-phase-badge');
+            const startBtn = document.getElementById('btn-pomo-start');
+
+            displayEl.textContent = formatted;
+            phaseEl.textContent = pomoIsBreak ? t.pomoBreakPhase : t.pomoWorkPhase;
+            phaseEl.className = pomoIsBreak ? "text-xs font-semibold text-amber-400" : "text-xs font-semibold text-emerald-400";
+            startBtn.textContent = pomoRunning ? t.pomoPause : t.pomoStart;
+
+            if (pomoRunning) {
+                startBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+                startBtn.classList.add('bg-amber-600', 'hover:bg-amber-500');
+            } else {
+                startBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+                startBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+            }
+
+            if (focusLockActive && focusLockSource === 'pomodoro') {
+                document.getElementById('focus-lock-timer').textContent = formatted;
+            }
+        }
+
+        function openFocusLock(source = 'pomodoro') {
+            unlockAudio();
+            focusLockActive = true;
+            focusLockSource = source;
+
+            const t = TRANSLATIONS[currentLang];
+            const overlay = document.getElementById('focus-lock-overlay');
+            const taskNameEl = document.getElementById('focus-lock-task-name');
+            const modeLabelEl = document.getElementById('focus-lock-mode-label');
+            const timerEl = document.getElementById('focus-lock-timer');
+
+            if (source === 'pomodoro') {
+                const goalVal = document.getElementById('input-pomo-goal').value.trim();
+                taskNameEl.textContent = goalVal || t.focusLockDefaultGoal;
+                modeLabelEl.textContent = `POMODORO ${pomoWorkMins}/${pomoBreakMins}`;
+                const mins = Math.floor(pomoRemainingSec / 60);
+                const secs = pomoRemainingSec % 60;
+                timerEl.textContent = `${formatTwoDigits(mins)}:${formatTwoDigits(secs)}`;
+                if (!pomoRunning) {
+                    pomoRunning = true;
+                    updatePomodoroUI();
+                }
+            } else {
+                const activeTitle = document.getElementById('focus-task-title').textContent;
+                const activeCountdown = document.getElementById('focus-countdown').textContent;
+                taskNameEl.textContent = activeTitle;
+                modeLabelEl.textContent = t.liveNow.toUpperCase();
+                timerEl.textContent = activeCountdown;
+            }
+
+            overlay.classList.remove('hidden');
+
+            // Request native browser fullscreen if supported
+            if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            }
+        }
+
+        function closeFocusLock() {
+            focusLockActive = false;
+            cancelHoldExit();
+            document.getElementById('focus-lock-overlay').classList.add('hidden');
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        function startHoldExit(event) {
+            if (event) event.preventDefault();
+            cancelHoldExit();
+            const holdDurationMs = 3000;
+            holdStartTime = performance.now();
+            const bar = document.getElementById('focus-lock-hold-bar');
+
+            function step(now) {
+                const elapsed = now - holdStartTime;
+                const pct = Math.min(100, (elapsed / holdDurationMs) * 100);
+                bar.style.width = `${pct}%`;
+
+                if (elapsed >= holdDurationMs) {
+                    closeFocusLock();
+                } else {
+                    holdExitAnimFrame = requestAnimationFrame(step);
+                }
+            }
+            holdExitAnimFrame = requestAnimationFrame(step);
+        }
+
+        function cancelHoldExit() {
+            if (holdExitAnimFrame) {
+                cancelAnimationFrame(holdExitAnimFrame);
+                holdExitAnimFrame = null;
+            }
+            const bar = document.getElementById('focus-lock-hold-bar');
+            if (bar) bar.style.width = '0%';
+        }
+
+        /**
+         * ============================================================================
+         * 4. SERVICE WORKER SYSTEM NOTIFICATIONS & IN-APP TOAST BANNER
+         * ============================================================================
+         */
+        async function registerInlineServiceWorker() {
+            if (!('serviceWorker' in navigator)) return;
+            try {
+                const swCode = `
+                    self.addEventListener('install', (event) => {
+                        self.skipWaiting();
+                    });
+                    self.addEventListener('activate', (event) => {
+                        event.waitUntil(self.clients.claim());
+                    });
+                    self.addEventListener('notificationclick', (event) => {
+                        event.notification.close();
+                        event.waitUntil(
+                            self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+                                for (const client of clientList) {
+                                    if ('focus' in client) return client.focus();
+                                }
+                                if (self.clients.openWindow) return self.clients.openWindow('./');
+                            })
+                        );
+                    });
+                `;
+                const blob = new Blob([swCode], { type: 'application/javascript' });
+                const swUrl = URL.createObjectURL(blob);
+                swRegistration = await navigator.serviceWorker.register(swUrl);
+            } catch (err) {
+                // Sandboxed iframes or file:// origins may restrict blob SW registration; fallback handled smoothly
+                console.warn("Inline Service Worker registration info:", err);
+            }
+        }
+
         function updateNotificationUI() {
             const t = TRANSLATIONS[currentLang];
             const btn = document.getElementById('btn-enable-notif');
@@ -797,44 +1165,184 @@
                 hint.textContent = t.notifHintDenied;
             } else {
                 btnText.textContent = t.enableNotif;
-                btn.className = "flex-1 flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-semibold py-2.5 px-4 rounded-xl transition-all text-sm shadow-md shadow-indigo-950/50";
+                btn.classList.remove('bg-emerald-600/20', 'text-emerald-300', 'border', 'border-emerald-600/40', 'bg-rose-950/60', 'text-rose-300', 'border-rose-800/50');
+                btn.classList.add('bg-indigo-600', 'hover:bg-indigo-500');
                 hint.textContent = t.notifHintDefault;
             }
         }
 
         async function requestNotificationPermission() {
             unlockAudio();
+            const t = TRANSLATIONS[currentLang];
+
             if (!('Notification' in window)) {
-                showToast(TRANSLATIONS[currentLang].notifHintDenied, 'warning');
+                showToast(t.notifHintDenied, 'warning');
                 return;
             }
+
             try {
                 const permission = await Notification.requestPermission();
                 updateNotificationUI();
                 if (permission === 'granted') {
-                    triggerTestAlert();
+                    playLoudAlarmBurst();
+                    sendSystemNotification(t.notifTestTitle, t.notifTestBody, 'start');
+                } else {
+                    showToast(t.notifHintDenied, 'warning');
                 }
-            } catch (e) {
-                console.error("Notification permission error:", e);
+            } catch (err) {
+                console.warn("Notification permission request error:", err);
+                showToast(t.notifHintDenied, 'warning');
             }
         }
 
-        function sendSystemNotification(title, body, chimeType = 'start') {
-            showToast(`${title} — ${body}`, chimeType === 'end' ? 'success' : 'info');
+        /**
+         * ============================================================================
+         * 4B. SCREEN WAKE LOCK & BACKGROUND KEEP-ALIVE (FOCUS MODE)
+         * ============================================================================
+         */
+        function startKeepAliveFallback() {
+            if (keepAliveInterval) return;
+            keepAliveInterval = setInterval(() => {
+                try {
+                    unlockAudio();
+                    if (audioCtx) {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start();
+                        osc.stop(audioCtx.currentTime + 0.05);
+                    }
+                } catch (e) {}
+            }, 25000);
+        }
+
+        function stopKeepAliveFallback() {
+            if (keepAliveInterval) {
+                clearInterval(keepAliveInterval);
+                keepAliveInterval = null;
+            }
+        }
+
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    wakeLockSentinel = await navigator.wakeLock.request('screen');
+                    wakeLockFallbackMode = false;
+                    wakeLockSentinel.addEventListener('release', () => {
+                        if (wakeLockEnabled && document.visibilityState === 'visible') {
+                            requestWakeLock();
+                        }
+                    });
+                    return true;
+                } catch (err) {
+                    // Fallback when Wake Lock is blocked by iframe Permissions-Policy
+                    wakeLockFallbackMode = true;
+                    startKeepAliveFallback();
+                    return true;
+                }
+            } else {
+                wakeLockFallbackMode = true;
+                startKeepAliveFallback();
+                return true;
+            }
+        }
+
+        async function releaseWakeLock() {
+            if (wakeLockSentinel) {
+                try {
+                    await wakeLockSentinel.release();
+                } catch (e) {}
+                wakeLockSentinel = null;
+            }
+            wakeLockFallbackMode = false;
+            stopKeepAliveFallback();
+        }
+
+        async function toggleWakeLock() {
+            unlockAudio();
+            wakeLockEnabled = !wakeLockEnabled;
+
+            if (wakeLockEnabled) {
+                await requestWakeLock();
+            } else {
+                await releaseWakeLock();
+            }
+            updateWakeLockUI(wakeLockEnabled);
+        }
+
+        function updateWakeLockUI(enabled) {
+            const t = TRANSLATIONS[currentLang];
+            const btn = document.getElementById('btn-wakelock-toggle');
+            const knob = document.getElementById('wakelock-knob');
+            const indicator = document.getElementById('wakelock-indicator');
+            const sub = document.getElementById('txt-wakelock-sub');
+
+            if (!btn || !knob || !indicator || !sub) return;
+
+            btn.setAttribute('aria-checked', String(enabled));
+            if (enabled) {
+                btn.classList.remove('bg-slate-700');
+                btn.classList.add('bg-emerald-500');
+                knob.classList.remove('translate-x-0');
+                knob.classList.add('translate-x-5');
+                indicator.className = "w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0";
+                sub.textContent = wakeLockFallbackMode ? t.wakeLockSubFallback : t.wakeLockSubOn;
+            } else {
+                btn.classList.remove('bg-emerald-500');
+                btn.classList.add('bg-slate-700');
+                knob.classList.remove('translate-x-5');
+                knob.classList.add('translate-x-0');
+                indicator.className = "w-2 h-2 rounded-full bg-slate-600 shrink-0";
+                sub.textContent = t.wakeLockSubOff;
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (wakeLockEnabled && document.visibilityState === 'visible') {
+                requestWakeLock();
+            }
+        });
+
+        async function sendSystemNotification(title, body, chimeType = 'start') {
+            const t = TRANSLATIONS[currentLang];
+            const fullTitle = `${t.sysNotifStudyTime} ${title}`;
+            showToast(`${fullTitle} — ${body}`, chimeType === 'end' ? 'success' : 'info');
 
             if ('Notification' in window && Notification.permission === 'granted') {
+                const notifOptions = {
+                    body: body,
+                    tag: 'smart-schedule-alert',
+                    renotify: true,
+                    requireInteraction: true,
+                    vibrate: [500, 200, 500, 200, 500]
+                };
+
+                // 1. Prefer Service Worker registration.showNotification for background / lock-screen delivery
                 try {
-                    const notif = new Notification(title, {
-                        body: body,
-                        tag: 'smart-schedule-alert',
-                        renotify: true
-                    });
+                    if ('serviceWorker' in navigator) {
+                        const reg = swRegistration || await Promise.race([
+                            navigator.serviceWorker.ready,
+                            new Promise((_, reject) => setTimeout(() => reject(new Error('SW timeout')), 600))
+                        ]);
+                        if (reg && typeof reg.showNotification === 'function') {
+                            await reg.showNotification(fullTitle, notifOptions);
+                            return;
+                        }
+                    }
+                } catch (swErr) {
+                    console.warn("SW showNotification fallback to standard Notification:", swErr);
+                }
+
+                // 2. Standard Web Notification API fallback
+                try {
+                    const notif = new Notification(fullTitle, notifOptions);
                     notif.onclick = () => {
                         window.focus();
                         notif.close();
                     };
                 } catch (e) {
-                    // Mobile Safari/WebView fallback handled gracefully by toast + audio
                     console.warn("System notification fallback:", e);
                 }
             }
@@ -930,6 +1438,7 @@
             });
 
             updateFocusCard(activeTask, nextTask, currentTotalSeconds);
+            tickPomodoro();
 
             // Re-render list highlight only if active task changed
             const currentActiveId = activeTask ? activeTask.id : null;
@@ -981,9 +1490,15 @@
                 titleEl.classList.add('text-white');
 
                 // MM:SS Countdown (supports >60 mins smoothly as total minutes:seconds)
-                countdownEl.textContent = `${formatTwoDigits(remMins)}:${formatTwoDigits(remSecs)}`;
+                const formattedCountdown = `${formatTwoDigits(remMins)}:${formatTwoDigits(remSecs)}`;
+                countdownEl.textContent = formattedCountdown;
                 countdownEl.classList.remove('text-slate-600');
                 countdownEl.classList.add('text-emerald-400');
+
+                if (focusLockActive && focusLockSource === 'schedule') {
+                    document.getElementById('focus-lock-task-name').textContent = activeTask.title;
+                    document.getElementById('focus-lock-timer').textContent = formattedCountdown;
+                }
 
                 progressEl.style.width = `${pct}%`;
             } else {
@@ -1004,6 +1519,11 @@
                 countdownEl.textContent = "00:00";
                 countdownEl.classList.remove('text-emerald-400');
                 countdownEl.classList.add('text-slate-600');
+
+                if (focusLockActive && focusLockSource === 'schedule') {
+                    document.getElementById('focus-lock-task-name').textContent = t.noActiveTask;
+                    document.getElementById('focus-lock-timer').textContent = "00:00";
+                }
 
                 progressEl.style.width = "0%";
             }
@@ -1034,7 +1554,8 @@
                 id: 'task_' + Date.now(),
                 start: startVal,
                 end: endVal,
-                title: titleVal
+                title: titleVal,
+                completed: false
             };
 
             tasks.push(newTask);
@@ -1071,7 +1592,8 @@
                 id: 'demo_' + Date.now(),
                 start: `${startH}:${startM}`,
                 end: `${endH}:${endM}`,
-                title: demoTitle
+                title: demoTitle,
+                completed: false
             });
 
             saveTasks();
@@ -1118,23 +1640,37 @@
                 const endSec = timeToMinutes(task.end) * 60;
                 const isActive = currentTotalSeconds >= startSec && currentTotalSeconds < endSec;
                 const isPast = currentTotalSeconds >= endSec;
+                const isCompleted = Boolean(task.completed);
 
-                const cardStyle = isActive
-                    ? 'bg-indigo-950/50 border-indigo-500/70 shadow-md shadow-indigo-950/40'
-                    : isPast
-                        ? 'bg-slate-900/40 border-slate-800/60 opacity-60'
-                        : 'bg-slate-900 border-slate-800 hover:border-slate-700';
+                const cardStyle = isCompleted
+                    ? 'bg-emerald-950/25 border-emerald-700/50'
+                    : isActive
+                        ? 'bg-indigo-950/50 border-indigo-500/70 shadow-md shadow-indigo-950/40'
+                        : isPast
+                            ? 'bg-slate-900/40 border-slate-800/60 opacity-70'
+                            : 'bg-slate-900 border-slate-800 hover:border-slate-700';
 
                 return `
-                    <div class="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border transition-all ${cardStyle}">
+                    <div class="flex items-center justify-between gap-2.5 p-3.5 sm:p-4 rounded-2xl border transition-all ${cardStyle}">
                         <div class="flex items-center gap-3 min-w-0">
+                            <!-- Completed Checkbox Button -->
+                            <button type="button" onclick="toggleTaskCompleted('${task.id}')" title="${escapeHtml(t.markDoneTitle)}" aria-label="${escapeHtml(t.markDoneTitle)}" class="shrink-0 w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all active:scale-90 ${isCompleted ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'bg-slate-950 border-slate-600 hover:border-indigo-400 text-transparent'}">
+                                <svg class="w-4 h-4 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                </svg>
+                            </button>
+
                             <div class="shrink-0 bg-slate-950 border ${isActive ? 'border-indigo-500/50 text-indigo-300' : 'border-slate-800 text-slate-300'} rounded-xl px-2.5 py-1.5 text-center font-mono text-xs font-bold">
                                 <div>${task.start}</div>
                                 <div class="text-[10px] text-slate-500">${task.end}</div>
                             </div>
                             <div class="min-w-0">
-                                ${isActive ? `<span class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-0.5">● ${escapeHtml(t.activeTag)}</span>` : ''}
-                                <p class="text-sm sm:text-base font-semibold text-white truncate ${isPast ? 'line-through text-slate-400' : ''}">
+                                ${isCompleted
+                                    ? `<span class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-0.5">✓ ${escapeHtml(t.completedTag)}</span>`
+                                    : isActive
+                                        ? `<span class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-indigo-400 mb-0.5">● ${escapeHtml(t.activeTag)}</span>`
+                                        : ''}
+                                <p class="text-sm sm:text-base font-semibold text-white truncate ${isCompleted ? 'line-through text-slate-400' : ''}">
                                     ${escapeHtml(task.title)}
                                 </p>
                             </div>
@@ -1191,9 +1727,24 @@
             document.getElementById('txt-test-loud-alarm').textContent = t.testLoudAlarmBtn;
             document.getElementById('btn-reset-ringtone').textContent = t.resetRingtoneBtn;
 
+            // New Features Translations
+            document.getElementById('txt-stats-heading').querySelector('span').textContent = t.statsHeading;
+            document.getElementById('txt-stats-sub').textContent = t.statsSub;
+            document.getElementById('txt-pomo-heading').textContent = t.pomoHeading;
+            document.getElementById('input-pomo-goal').placeholder = t.pomoGoalPlaceholder;
+            document.getElementById('btn-pomo-reset').textContent = t.pomoReset;
+            document.getElementById('txt-focus-lock-warning').lastChild.textContent = ` ${t.focusLockWarning}`;
+            document.getElementById('txt-focus-lock-exit').textContent = t.focusLockExitBtn;
+            document.getElementById('txt-focus-lock-hint').textContent = t.focusLockExitHint;
+            document.querySelectorAll('.txt-open-focus-lock').forEach(el => {
+                el.textContent = t.openFocusLockBtn;
+            });
+
             updateWakeLockUI(wakeLockEnabled);
             updateRingtoneUI();
             updateNotificationUI();
+            updatePomodoroUI();
+            updateDisciplineStats();
             renderTaskList();
             tick();
         }
@@ -1206,6 +1757,8 @@
 
         // Bootstrap App on Window Load
         window.addEventListener('DOMContentLoaded', () => {
+            registerInlineServiceWorker();
+
             // Set default time inputs to current hour for convenience
             const now = new Date();
             const nextHour = new Date(now.getTime() + 60 * 60 * 1000);
