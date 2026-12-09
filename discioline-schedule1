@@ -1,0 +1,18 @@
+# ⏱️ Discipline Auto-Pilot — Smart Daily Schedule & Auto-Timer
+
+**Live Web App:** [https://github.io](https://github.io)
+
+A lightweight, mobile-first productivity and time-management application built to automate daily routines without requiring manual timer starts. Designed for both web browsers and Android devices (`.apk`), it tracks real-time schedules, triggers loud continuous alarms, and keeps users focused on their current tasks.
+
+## 🚀 Key Features
+* **Automated Live Timer:** Monitors the real-time clock every second and automatically starts a countdown timer (`MM:SS`) as soon as a scheduled task begins.
+* **Big-Screen Focus Display:** Highlights the active task in bold typography on the main dashboard, or displays a live countdown to the next upcoming activity.
+* **Custom Continuous Alarm & Vibration:** Supports user-uploaded `.mp3` / `.wav` ringtones (with a built-in Web Audio fallback) that loop continuously alongside device vibration until manually stopped.
+* **Push Notifications & Screen Wake Lock:** Sends system notifications when tasks start or end and uses the Screen Wake Lock API to keep the display awake during study or work sessions.
+* **Persistent Offline Storage:** Saves custom daily timetables locally (`localStorage`) so schedules remain intact across sessions without requiring an account or internet connection.
+* **Bilingual Support:** Seamless switching between **Uzbek (UZ)** and **Russian (RU)** interfaces.
+
+## 🛠️ Built With
+* **Frontend:** HTML5, CSS3, Vanilla JavaScript
+* **Browser & Mobile APIs:** Web Audio API, Notifications API, Screen Wake Lock API, Vibration API, LocalStorage
+* **Deployment:** GitHub Pages & Android WebView Wrapper (`.apk`)
